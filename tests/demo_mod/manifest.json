@@ -1,0 +1,13 @@
+{
+    "name": "GpxInputDemo",
+    "entry": "GpxInputDemo.dll",
+    "version": "0.1.0",
+    "type": "native",
+    "platform": "client",
+    "description": "GpxInput 前置 API 使用示例（A 键触发右体感+右扳机脉冲）",
+    "dependencies": [
+        {
+            "name": "GpxInput"
+        }
+    ]
+}

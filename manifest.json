@@ -1,0 +1,11 @@
+{
+    "name": "GpxInput",
+    "entry": "GpxInput.dll",
+    "version": "1.0.0",
+    "type": "native",
+    "platform": "client",
+    "description": "客户端手柄输入与四电机震动反馈前置库（C ABI），供其它客户端模组调用",
+    "extraInfo": {
+        "requiredLoader": "LeviLamina 26.60.x"
+    }
+}
