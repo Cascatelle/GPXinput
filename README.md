@@ -1,6 +1,6 @@
 # GpxInput（LL 客户端 · 手柄输入与四电机震动反馈前置）
 
-**当前版本：26.60.0（首个公开发布版；目标 MC 1.26.60 / LL 26.60.x 客户端）**
+**当前版本：26.60.1（修复 WGI 四电机写入后又被 XInputSetState 覆盖、导致扳机不震的问题；目标 MC 1.26.60 / LL 26.60.x 客户端）**
 
 面向 **Minecraft Bedrock Windows 1.26.60 + LeviLamina 客户端 26.60.x** 的原生客户端模组。
 它把 `gpxinput`（RDR2 手柄震动 mod）里的 **HID / Windows.Gaming.Input 震动输出、脉冲包络合成、扳机折算**
@@ -71,7 +71,7 @@ client-mods/GpxInput/
    %LOCALAPPDATA%\LeviLauncher\Instances\<实例>\mods\GpxInput\
    ```
 3. 启动客户端，日志应出现：
-   - `GpxInput v26.60.0 已加载（MC 1.26.60 / LL 26.60.x client）`
+- `GpxInput v26.60.1 已加载（MC 1.26.60 / LL 26.60.x client）`
    - `GpxInput 已启用：轮询 125 Hz，输出偏好 auto，扳机折算 0.45`
 4. 首次加载会在模组目录生成 `config.json`。
 
@@ -276,9 +276,9 @@ python tools/package.py
 
 产物在 `dist/`：
 
-- `GpxInput-26.60.0-windows-x64.zip`：模组安装包，解压后把 `GpxInput/` 放进实例的 `mods/`，
+- `GpxInput-26.60.1-windows-x64.zip`：模组安装包，解压后把 `GpxInput/` 放进实例的 `mods/`，
   内含 `manifest.json`、`GpxInput.dll`、`GpxInput.pdb`、`config.json`、`README.md`、`LICENSE`；
-- `GpxInput-26.60.0-sdk-windows-x64.zip`：给其它模组的 SDK，内含 `include/GpxInput/Api.h`、
+- `GpxInput-26.60.1-sdk-windows-x64.zip`：给其它模组的 SDK，内含 `include/GpxInput/Api.h`、
   `lib/GpxInput.lib`、`README.md`、`LICENSE`；
 - `SHA256SUMS.txt`：两个 zip 的 SHA-256。
 
@@ -312,12 +312,15 @@ python tests/build_tests.py
 | `tests/api_probe` | 用 `DONT_RESOLVE_DLL_REFERENCES` 检查 `GpxInput.dll` 的 12 个导出（10 个 `GpxInput_*` + `ll_mod_load` + `ll_memory_operator_overrided`） |
 | `tests/demo_mod` | 独立消费者模组源码，编译链接 `GpxInput.lib`，证明公共头文件与导入库可用 |
 
-### 本轮验证记录（2026-12-17，版本 26.60.0）
+### 本轮验证记录（2026-12-17，版本 26.60.1）
 
 - 编译器：`clang-cl 22.1.8`
 - 头文件：xmake 缓存 `levilamina 26.60.13` 客户端包；import lib 由实例 `1.26.60.05` 的 `LeviLamina.dll`（26.60.14）导出表生成
-- 构建：`python tools/build.py --deploy` 退出码 0；`build/GpxInput.dll` 448,512 字节，
-  SHA-256 `C3044351A6A381537ED2459E538420D2AB31E2D1BD5B7786A839E097AD227BC3`
+- 构建：`python tools/build.py` 退出码 0；`build/GpxInput.dll` 448,512 字节，
+  SHA-256 `8804B961FA7FCECCE966E9E5C32AA9BA32667156B520E408F04BF7C5DF5353C3`
+- 26.60.1 修复：WGI 四电机分支在 `put_Vibration` 成功后不再补写 `XInputSetState`；
+  参考 RDR2 `gpxinput-R2R` 的 WGI 路径（`gp_engine.cpp` 的 `ch == 3` 直接返回 `gpwgi::Set`）。
+  旧版在 WGI 写入后又写 XInput，在本机手柄上会把扳机通道覆盖为零（体感正常、扳机不震）。
 - 导出：`GpxInput_GetApiVersion`、`GpxInput_GetApi`、`GpxInput_GetState`、`GpxInput_GetControllerCount`、
   `GpxInput_SetVibration`、`GpxInput_PlayEffect`、`GpxInput_Pulse`、`GpxInput_StopVibration`、
   `GpxInput_GetCapabilities`、`GpxInput_GetLastError`、`ll_mod_load`、`ll_memory_operator_overrided`
@@ -327,12 +330,10 @@ python tests/build_tests.py
     WGI 工厂可用但枚举到 0 个 WGI 手柄，HID 无可用设备，因此自动通道为 `XInput 体感双电机`（`triggers=0`）
   - API probe：`[PASS] GpxInput 导出表检查（静态）`（12 个导出均在）
 - Demo 消费者：编译并链接 `GpxInput.lib` 成功生成 `tests/bin/GpxInputDemo.dll`
-- 已部署到 `%LOCALAPPDATA%\LeviLauncher\Instances\1.26.60.05\mods\GpxInput\`（DLL/PDB/manifest）
-- 打包：`python tools/package.py` 退出码 0，生成 `dist/GpxInput-26.60.0-windows-x64.zip`、
-  `dist/GpxInput-26.60.0-sdk-windows-x64.zip`、`dist/SHA256SUMS.txt`
+- 已部署到 `%LOCALAPPDATA%\LeviLauncher\Instances\1.26.60.05\mods\GpxInput\`（DLL/PDB/manifest 26.60.1）
 
-**未验证**：未在 Minecraft 客户端内实际加载运行（未启动客户端）；真实手柄的 WGI 四电机、HID 原始报告与
-IOCTL 扳机路径、多手柄映射尚未在游戏内做硬件验收。
+**未验证**：本机未在 26.60.1 下重新启动游戏做硬件验收；真实手柄的 WGI 四电机、HID 原始报告与
+IOCTL 扳机路径、多手柄映射的最终手感仍待实机确认。
 
 ---
 
@@ -341,8 +342,9 @@ IOCTL 扳机路径、多手柄映射尚未在游戏内做硬件验收。
 - **输入只走 XInput**：非 XInput 兼容手柄（部分 DInput 手柄、非 Xbox 模式手柄）读取不到状态。
 - **WGI 只做输出**：Windows.Gaming.Input 手柄列表与 XInput 槽位按枚举顺序对应，多手柄且设备类型混杂时
   可能错位；遇到错位可把 `output` 改为 `xinput`。
-- **没有钩游戏 XInput**：如果游戏或其它模组同时写 XInput 震动，两边可能互相覆盖；本模组在输出非零时每拍重发以尽量压住，
-  但无法保证与游戏原生震动完美叠加。WGI 通道不受游戏的 XInput 写入影响。
+- **WGI 与 XInput 不要混写**：WGI 写四电机后再写同一手柄的 `XInputSetState`，会把扳机通道覆盖为零
+  （26.60.1 已在本模组内修正，参考 RDR2 `gpxinput-R2R` 的 WGI 路径不写 XInput）；
+  但游戏或其它模组若自行写 XInput，仍可能把扳机从外部清零，此时可尝试改走 HID/IOCTL 输出。
 - **扳机通道**：XInput 只有两个体感电机；想独立驱动左右扳机需要 WGI 可用，或 HID/IOCTL 路径可用，
   否则按 `trigToBody`（默认 0.45）折算进同侧体感。
 - **HID/IOCTL**：直写 HID 报告通常需要管理员权限且设备需暴露可写报告；蓝牙 HID 布局不同默认禁用；

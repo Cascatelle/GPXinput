@@ -94,9 +94,9 @@ void OutputManager::dispatch(uint32_t controller, MotorOutput const& output) {
         bool const sent = wgi_.set(
             controller, output.bodyLeft, output.bodyRight, output.triggerLeft, output.triggerRight
         );
-        if (sent) {
-            applyXInput(controller, MotorOutput{output.bodyLeft, output.bodyRight, 0, 0});
-        } else {
+        // 参考 gpxinput-R2R 的 WGI 分支：四电机已由 WGI 一次写入，不能再补一次 XInputSetState，
+        // 否则同一手柄的 XInput 写入可能把扳机通道覆盖/清零，表现为“体感正常、扳机不震”。
+        if (!sent) {
             MotorOutput folded = output;
             foldTriggersToBody(folded, config_.trigToBody);
             applyXInput(controller, folded);

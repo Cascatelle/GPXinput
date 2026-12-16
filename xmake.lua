@@ -2,7 +2,7 @@
 -- 离线/本机验证请用 tools/build.py（README「构建」）。
 add_rules("mode.debug", "mode.release")
 set_project("GpxInput")
-set_version("26.60.0")
+set_version("26.60.1")
 add_repositories("levimc-repo https://github.com/LiteLDev/xmake-repo.git")
 add_requires("levilamina 26.60.13", {configs = {target_type = "client"}})
 add_requires("nlohmann_json v3.12.0")
