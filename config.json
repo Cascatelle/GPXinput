@@ -1,0 +1,16 @@
+{
+    "version": 1,
+    "enabled": true,
+    "logLevel": 3,
+    "pollHz": 125,
+    "output": "auto",
+    "trigToBody": 0.45,
+    "hid": {
+        "vendorIds": [
+            1118
+        ],
+        "anyGamepad": false,
+        "allowBluetooth": false,
+        "pulseMode": false
+    }
+}

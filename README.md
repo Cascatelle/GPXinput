@@ -1,5 +1,7 @@
 # GpxInput（LL 客户端 · 手柄输入与四电机震动反馈前置）
 
+**当前版本：26.60.0（首个公开发布版；目标 MC 1.26.60 / LL 26.60.x 客户端）**
+
 面向 **Minecraft Bedrock Windows 1.26.60 + LeviLamina 客户端 26.60.x** 的原生客户端模组。
 它把 `gpxinput`（RDR2 手柄震动 mod）里的 **HID / Windows.Gaming.Input 震动输出、脉冲包络合成、扳机折算**
 移植进客户端进程，并补上 XInput 输入轮询与稳定的 C ABI，作为**其它客户端模组的前置库**使用。
@@ -54,6 +56,8 @@ client-mods/GpxInput/
 │  ├─ Registry.h               # 引擎注册（enable/disable）
 │  └─ Wgi.cpp/.h               # Windows.Gaming.Input 四电机通道
 ├─ tools/build.py              # 本机离线构建 + 部署
+├─ tools/package.py            # 打发布 zip（模组包 + SDK 包）
+├─ config.json                 # 随包默认配置
 └─ tests/                      # 独立测试与消费者示例（不编进正式 DLL）
 ```
 
@@ -67,7 +71,7 @@ client-mods/GpxInput/
    %LOCALAPPDATA%\LeviLauncher\Instances\<实例>\mods\GpxInput\
    ```
 3. 启动客户端，日志应出现：
-   - `GpxInput v1.0.0 已加载（MC 1.26.60 / LL 26.60.x client）`
+   - `GpxInput v26.60.0 已加载（MC 1.26.60 / LL 26.60.x client）`
    - `GpxInput 已启用：轮询 125 Hz，输出偏好 auto，扳机折算 0.45`
 4. 首次加载会在模组目录生成 `config.json`。
 
@@ -264,6 +268,20 @@ python tools/build.py --deploy
 链接 `build/GpxInput.dll` → 导出 `GpxInput_*` 生成 `build/GpxInput.lib`（供消费者链接）→
 `--deploy` 时只复制 DLL/PDB/manifest 到 `mods/GpxInput`。
 
+### 打发布包
+
+```powershell
+python tools/package.py
+```
+
+产物在 `dist/`：
+
+- `GpxInput-26.60.0-windows-x64.zip`：模组安装包，解压后把 `GpxInput/` 放进实例的 `mods/`，
+  内含 `manifest.json`、`GpxInput.dll`、`GpxInput.pdb`、`config.json`、`README.md`、`LICENSE`；
+- `GpxInput-26.60.0-sdk-windows-x64.zip`：给其它模组的 SDK，内含 `include/GpxInput/Api.h`、
+  `lib/GpxInput.lib`、`README.md`、`LICENSE`；
+- `SHA256SUMS.txt`：两个 zip 的 SHA-256。
+
 ### 方式 B：xmake 官方客户端包
 
 ```powershell
@@ -294,12 +312,12 @@ python tests/build_tests.py
 | `tests/api_probe` | 用 `DONT_RESOLVE_DLL_REFERENCES` 检查 `GpxInput.dll` 的 12 个导出（10 个 `GpxInput_*` + `ll_mod_load` + `ll_memory_operator_overrided`） |
 | `tests/demo_mod` | 独立消费者模组源码，编译链接 `GpxInput.lib`，证明公共头文件与导入库可用 |
 
-### 本轮验证记录（2026-12-15）
+### 本轮验证记录（2026-12-17，版本 26.60.0）
 
 - 编译器：`clang-cl 22.1.8`
 - 头文件：xmake 缓存 `levilamina 26.60.13` 客户端包；import lib 由实例 `1.26.60.05` 的 `LeviLamina.dll`（26.60.14）导出表生成
 - 构建：`python tools/build.py --deploy` 退出码 0；`build/GpxInput.dll` 448,512 字节，
-  SHA-256 `20938C99C2945D5C4AB2DDD4F9ECC4BF0501DD796AF2DA1F35FFAD008929A8F1`
+  SHA-256 `C3044351A6A381537ED2459E538420D2AB31E2D1BD5B7786A839E097AD227BC3`
 - 导出：`GpxInput_GetApiVersion`、`GpxInput_GetApi`、`GpxInput_GetState`、`GpxInput_GetControllerCount`、
   `GpxInput_SetVibration`、`GpxInput_PlayEffect`、`GpxInput_Pulse`、`GpxInput_StopVibration`、
   `GpxInput_GetCapabilities`、`GpxInput_GetLastError`、`ll_mod_load`、`ll_memory_operator_overrided`
@@ -308,8 +326,10 @@ python tests/build_tests.py
   - Runtime probe：`[PASS] GpxInput runtime probe`；本机环境探测到 1 个 XInput 手柄；
     WGI 工厂可用但枚举到 0 个 WGI 手柄，HID 无可用设备，因此自动通道为 `XInput 体感双电机`（`triggers=0`）
   - API probe：`[PASS] GpxInput 导出表检查（静态）`（12 个导出均在）
-  - Demo 消费者：编译并链接 `GpxInput.lib` 成功生成 `tests/bin/GpxInputDemo.dll`
+- Demo 消费者：编译并链接 `GpxInput.lib` 成功生成 `tests/bin/GpxInputDemo.dll`
 - 已部署到 `%LOCALAPPDATA%\LeviLauncher\Instances\1.26.60.05\mods\GpxInput\`（DLL/PDB/manifest）
+- 打包：`python tools/package.py` 退出码 0，生成 `dist/GpxInput-26.60.0-windows-x64.zip`、
+  `dist/GpxInput-26.60.0-sdk-windows-x64.zip`、`dist/SHA256SUMS.txt`
 
 **未验证**：未在 Minecraft 客户端内实际加载运行（未启动客户端）；真实手柄的 WGI 四电机、HID 原始报告与
 IOCTL 扳机路径、多手柄映射尚未在游戏内做硬件验收。

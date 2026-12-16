@@ -13,7 +13,7 @@
 namespace gpxinput {
 namespace {
 
-constexpr char const* kModVersion = "1.0.0";
+constexpr char const* kModVersion = "26.60.0";
 
 } // namespace
 

@@ -1,0 +1,2 @@
+d623c9ffe86fcb27c4656f9b16f602537403c4f3bf0ba41021c2c7c21e157939  GpxInput-26.60.0-windows-x64.zip
+351fc9eb626a75cb7965fcf435ffc8234c7e1a790cf1dec14803a46ea12f5af7  GpxInput-26.60.0-sdk-windows-x64.zip
